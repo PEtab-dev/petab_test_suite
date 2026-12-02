@@ -1,0 +1,7 @@
+chi2: 108.0
+llh: -59.51363119922804
+simulation_files:
+- _simulations.tsv
+tol_chi2: 0.001
+tol_llh: 0.001
+tol_simulations: 0.001

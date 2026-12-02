@@ -1,0 +1,7 @@
+observableId	preequilibrationConditionId	simulationConditionId	time	measurement
+obs_q	c_preeq	c_main	0	1
+obs_q	c_preeq	c_main	10	1
+obs_a	c_preeq	c_main	0	1
+obs_a	c_preeq	c_main	10	1
+obs_b	c_preeq	c_main	0	1
+obs_b	c_preeq	c_main	10	1
