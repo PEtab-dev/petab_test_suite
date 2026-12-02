@@ -130,3 +130,7 @@ Simulation. Single numeric noise parameter override in non-trivial noise formula
 
 Simulation. Parameter table entries replace InitialAssignments to parameters.
 
+# [0045](0045/)
+
+Simulation. Initial assignments to a parameter and a species are evaluated once, after the first period's condition changes. Condition changes replace initial assignments.
+

@@ -1,0 +1,7 @@
+experimentId	time	conditionId
+e_preeq	-inf	c_preeq
+e_preeq	0.0	c_main
+e_periods	0.0	c_main
+e_periods	10.0	c_late
+e_override	0.0	c_override
+e_override	10.0	c_late

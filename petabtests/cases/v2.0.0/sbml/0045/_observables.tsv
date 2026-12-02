@@ -1,0 +1,4 @@
+observableId	observableFormula	noiseFormula	noiseDistribution
+obs_q	q	1	normal
+obs_a	A	1	normal
+obs_b	B	1	normal
