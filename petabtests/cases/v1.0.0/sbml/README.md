@@ -86,3 +86,7 @@ Simulation. Single numeric noise parameter override in non-trivial noise formula
 
 Simulation. Parameter table entries replace InitialAssignments to parameters.
 
+# [0023](0023/)
+
+Simulation. Preequilibration. Initial assignments to a parameter and a species are evaluated once, for the preequilibration condition.
+
