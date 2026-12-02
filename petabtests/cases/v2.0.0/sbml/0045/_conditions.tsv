@@ -1,0 +1,6 @@
+conditionId	targetId	targetValue
+c_preeq	k	3.0
+c_main	k	5.0
+c_late	k	7.0
+c_override	q	7.0
+c_override	k	5.0
