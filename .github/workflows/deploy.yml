@@ -31,5 +31,8 @@ jobs:
         pip install setuptools wheel build
         python -m build -s
 
+    - name: Check that all test cases are packaged
+      run: python .github/scripts/check_dist.py dist
+
     - name: Publish a Python distribution to PyPI
       uses: pypa/gh-action-pypi-publish@release/v1
