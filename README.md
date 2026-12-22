@@ -42,6 +42,10 @@ table reference, and tolerances) in `XXXX/_XXXX_solution.yaml`.
 `XXXX/XXX.md` contains a short description of the respective test
 problem that is not relevant for the execution of the test itself.
 
+To list the test cases contained in the installed Python package, run
+
+    python -m petabtests --ids
+
 
 ### Evaluate results
 

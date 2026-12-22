@@ -486,11 +486,11 @@ class PetabV2TestCase:
 
 
 def get_case_dir(id_: int | str, format_: str, version: str) -> Path:
-    """Get the directory of a test case."""
-    id_str = test_id_str(id_)
-    dir_ = CASES_DIR / version / format_ / id_str
-    dir_.mkdir(parents=True, exist_ok=True)
-    return dir_
+    """Get the directory of a test case.
+
+    The directory is not checked for existence.
+    """
+    return CASES_DIR / version / format_ / test_id_str(id_)
 
 
 def problem_yaml_name(_id: int | str) -> str:
