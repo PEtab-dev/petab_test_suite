@@ -16,8 +16,13 @@ from .file import (
 
 __all__ = ["clear", "create_all", "get_cases", "get_cases_dir"]
 
+_CASE_CLASSES = {
+    PetabV1TestCase.version: PetabV1TestCase,
+    PetabV2TestCase.version: PetabV2TestCase,
+}
+
 test_formats = ("sbml", "pysb")
-test_versions = ("v1.0.0", "v2.0.0")
+test_versions = tuple(_CASE_CLASSES)
 
 logger = logging.getLogger("petab_test_suite")
 
@@ -53,24 +58,10 @@ def create_all():
         toc = ""
 
         for case_id in case_list:
-            case_dir = get_case_dir(
-                format_=format_, version=version, id_=case_id
-            )
-            logger.info(
-                f"Processing {version}/{format_} #{case_id} at {case_dir}"
-            )
-
-            if version == "v1.0.0":
-                case = PetabV1TestCase.load(case_dir, case_id)
-            elif version == "v2.0.0":
-                case = PetabV2TestCase.load(case_dir, case_id)
-            else:
-                raise NotImplementedError(f"Unknown PEtab version {version}")
-
+            case = _load_case(format_=format_, version=version, id_=case_id)
             id_str = test_id_str(case.id)
             toc += f"# [{id_str}]({id_str}/)\n\n{case.brief}\n\n"
-
-            create_case(format_, version, case_id)
+            _write_case(case, format_=format_, version=version)
 
         toc_path = (
             get_cases_dir(format_=format_, version=version) / "README.md"
@@ -81,21 +72,29 @@ def create_all():
 
 def create_case(format_: str, version: str, id_: str) -> None:
     """Create a single test case."""
+    case = _load_case(format_=format_, version=version, id_=id_)
+    _write_case(case, format_=format_, version=version)
+
+
+def _load_case(
+    format_: str, version: str, id_: str
+) -> PetabV1TestCase | PetabV2TestCase:
+    """Load the definition of a test case."""
+    try:
+        case_class = _CASE_CLASSES[version]
+    except KeyError:
+        raise NotImplementedError(f"Unknown PEtab version {version}") from None
     case_dir = get_case_dir(format_=format_, version=version, id_=id_)
+    return case_class.load(case_dir, id_)
 
-    if version == "v1.0.0":
-        case = PetabV1TestCase.load(case_dir, id_)
-    elif version == "v2.0.0":
-        case = PetabV2TestCase.load(case_dir, id_)
-    else:
-        raise NotImplementedError(f"Unknown PEtab version {version}")
 
+def _write_case(
+    case: PetabV1TestCase | PetabV2TestCase, format_: str, version: str
+) -> None:
+    """Write all files of a test case."""
+    logger.info(f"Writing case {version}/{format_} {test_id_str(case.id)}")
     write_info(case, format_, version=version)
-
-    case.write(
-        format_=format_,
-        version=version,
-    )
+    case.write(format_=format_, version=version)
 
 
 def clear() -> None:
@@ -123,7 +122,8 @@ def _cli_create():
     )
     args = parser.parse_args()
 
-    if args.verbose:
-        logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(
+        level=logging.INFO if args.verbose else logging.WARNING
+    )
 
     create_all()

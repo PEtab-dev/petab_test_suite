@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import logging
 import os
@@ -11,13 +12,17 @@ from dataclasses import dataclass
 from math import log
 from pathlib import Path
 from shutil import SameFileError, copyfile
+from types import ModuleType
+from typing import ClassVar, Self
 
 import pandas as pd
 import petab.v1.C as C1
 import petab.v2.C as C2
 import yaml
 from petab import v1, v2
+from petab.v1 import calculate as calculate_v1
 from petab.v1.lint import lint_problem as lint_problem_v1
+from petab.v2 import calculate as calculate_v2
 from petab.v2.lint import lint_problem as lint_problem_v2
 
 from .C import *
@@ -39,201 +44,214 @@ __all__ = [
 
 
 @dataclass
-class PetabV1TestCase:
-    """A PEtab test case"""
+class _PetabTestCase:
+    """Base class for PEtab test cases of a specific PEtab version."""
 
     id: int
     brief: str
     description: str
-    model: Path
+    model: Path | str | list[Path | str]
     condition_dfs: list[pd.DataFrame]
     observable_dfs: list[pd.DataFrame]
     measurement_dfs: list[pd.DataFrame]
     simulation_dfs: list[pd.DataFrame]
     parameter_df: pd.DataFrame
 
-    @staticmethod
-    def load(case_dir: Path, case_id: str) -> PetabV1TestCase:
-        """Load a test case definition module."""
+    #: The name of the PEtab version directory, e.g., "v1.0.0".
+    version: ClassVar[str]
+    #: The `petab.v1.calculate` or `petab.v2.calculate` module.
+    _calculate: ClassVar[ModuleType]
+
+    @classmethod
+    def load(cls, case_dir: Path, case_id: str) -> Self:
+        """Load a test case definition module.
+
+        The module ``{case_dir}/{case_id}.py`` must define the test case as
+        the module-level variable ``case``.
+        """
         sys.path.append(str(case_dir))
-        case_module = importlib.import_module(case_id)
-        sys.path.pop()
-        # noinspection PyUnresolvedReferences
-        case: PetabV1TestCase = case_module.case
-        del sys.modules[case_id]
+        try:
+            with cls._import_context():
+                case_module = importlib.import_module(case_id)
+        finally:
+            sys.path.remove(str(case_dir))
+            sys.modules.pop(case_id, None)
+
+        case = case_module.case
+        if not isinstance(case, cls):
+            raise TypeError(
+                f"Test case {case_dir} is a {type(case).__name__}, "
+                f"expected a {cls.__name__}."
+            )
+        if test_id_str(case.id) != test_id_str(case_id):
+            raise ValueError(
+                f"Test case {case_dir} has ID {case.id}, expected {case_id}."
+            )
         return case
 
-    def write(self, version: str, format_: str):
-        """Write the test case to files."""
-        from petab.v1.calculate import calculate_chi2, calculate_llh
+    @classmethod
+    def _import_context(cls) -> contextlib.AbstractContextManager:
+        """Context for importing the test case definition module."""
+        return contextlib.nullcontext()
 
-        self.write_problem(
-            format_=format_,
-        )
+    def write(self, version: str, format_: str) -> None:
+        """Write the PEtab problem and the solution to files."""
+        if version != self.version:
+            raise ValueError(
+                f"Cannot write a {type(self).__name__} as PEtab {version}."
+            )
+        self.write_problem(format_=format_)
 
-        chi2 = calculate_chi2(
+        args = (
             self.measurement_dfs,
             self.simulation_dfs,
             self.observable_dfs,
             self.parameter_df,
         )
-        llh = calculate_llh(
-            self.measurement_dfs,
-            self.simulation_dfs,
-            self.observable_dfs,
-            self.parameter_df,
-        )
-
+        llh = self._calculate.calculate_llh(*args)
+        yaml_path = self._case_dir(format_) / problem_yaml_name(self.id)
         write_solution(
             test_id=self.id,
             simulation_dfs=self.simulation_dfs,
-            chi2=chi2,
+            chi2=self._calculate.calculate_chi2(*args),
             llh=llh,
-            version=version,
+            version=self.version,
             format_=format_,
+            **self._solution_extras(yaml_path, llh),
         )
 
-    def write_problem(
-        self,
-        format_: str = "sbml",
-    ) -> None:
-        """Write the PEtab problem for a given test to files.
+    def write_problem(self, format_: str = "sbml") -> None:
+        """Write the PEtab problem to files and validate it.
 
         Parameters
         ----------
-        format_: Model format (SBML/PySB)
+        format_: Model format (sbml or pysb)
         """
-        test_id = self.id
-        version = "v1.0.0"
-        format_version = 1
-        petab = v1
+        dir_ = self._case_dir(format_)
+        model_files = self._copy_models(dir_, format_)
+        config = self._write_tables(dir_, format_, model_files)
 
-        print(f"Writing case {version} {format_} {test_id}...")
-        # convenience
-        condition_dfs = (
-            [self.condition_dfs]
-            if isinstance(self.condition_dfs, pd.DataFrame)
-            else self.condition_dfs
-        )
-        observable_dfs = (
-            [self.observable_dfs]
-            if isinstance(self.observable_dfs, pd.DataFrame)
-            else self.observable_dfs
-        )
-        measurement_dfs = (
-            [self.measurement_dfs]
-            if isinstance(self.measurement_dfs, pd.DataFrame)
-            else self.measurement_dfs
-        )
-        model_files = (
-            [self.model] if isinstance(self.model, Path | str) else self.model
-        )
-        parameter_df = self.parameter_df
-
-        # id to string
-        dir_ = get_case_dir(id_=test_id, format_=format_, version=version)
-
-        # petab yaml
-        config = {
-            C1.FORMAT_VERSION: format_version,
-            C1.PROBLEMS: [
-                {
-                    C1.CONDITION_FILES: [],
-                    C1.MEASUREMENT_FILES: [],
-                    C1.OBSERVABLE_FILES: [],
-                },
-            ],
-        }
-
-        # copy models
-        suffix = ".xml"
-        copied_model_files = []
-        for i_sbml, model_file in enumerate(model_files):
-            if len(model_files) == 1:
-                copied_model_file = f"_model{suffix}"
-            else:
-                copied_model_file = f"_model{i_sbml}{suffix}"
-            try:
-                copyfile(
-                    dir_ / model_file,
-                    dir_ / copied_model_file,
-                )
-            except SameFileError:
-                pass
-            copied_model_files.append(copied_model_file)
-
-        config[C1.PROBLEMS][0][C1.SBML_FILES] = copied_model_files
-
-        # write parameters
-        parameters_file = "_parameters.tsv"
-        petab.write_parameter_df(
-            parameter_df, os.path.join(dir_, parameters_file)
-        )
-        config[C1.PARAMETER_FILE] = parameters_file
-
-        # write conditions
-        _write_dfs_to_files(
-            dir_,
-            "conditions",
-            petab.write_condition_df,
-            condition_dfs,
-            config[C1.PROBLEMS][0][C1.CONDITION_FILES],
-        )
-
-        # write observables
-        _write_dfs_to_files(
-            dir_,
-            "observables",
-            petab.write_observable_df,
-            observable_dfs,
-            config[C1.PROBLEMS][0][C1.OBSERVABLE_FILES],
-        )
-
-        # write measurements
-        _write_dfs_to_files(
-            dir_,
-            "measurements",
-            petab.write_measurement_df,
-            measurement_dfs,
-            config[C1.PROBLEMS][0][C1.MEASUREMENT_FILES],
-        )
-
-        # validate petab yaml
-        v1.validate(config, path_prefix=dir_)
-
-        # write yaml
-        yaml_file = problem_yaml_name(test_id)
-        yaml_path = os.path.join(dir_, yaml_file)
+        yaml_path = dir_ / problem_yaml_name(self.id)
         with open(yaml_path, "w") as outfile:
             yaml.dump(config, outfile, default_flow_style=False)
 
-        # validate written PEtab files
-        problem = petab.Problem.from_yaml(yaml_path)
-        if lint_problem_v1(problem):
-            raise RuntimeError("Invalid PEtab problem, see messages above.")
+        self._lint(yaml_path)
+
+    def _case_dir(self, format_: str) -> Path:
+        return get_case_dir(id_=self.id, format_=format_, version=self.version)
+
+    def _copy_models(self, dir_: Path, format_: str) -> list[str]:
+        """Copy the model files to ``_model[i].{xml,py}``.
+
+        Returns the names of the copied model files.
+        """
+        suffix = ".xml" if format_ == "sbml" else ".py"
+        model_files = (
+            [self.model] if isinstance(self.model, Path | str) else self.model
+        )
+        copied_model_files = []
+        for i_model, model_file in enumerate(model_files):
+            if len(model_files) == 1:
+                copied_model_file = f"_model{suffix}"
+            else:
+                copied_model_file = f"_model{i_model}{suffix}"
+            with contextlib.suppress(SameFileError):
+                copyfile(dir_ / model_file, dir_ / copied_model_file)
+            copied_model_files.append(copied_model_file)
+        return copied_model_files
+
+    def _write_tables(
+        self, dir_: Path, format_: str, model_files: list[str]
+    ) -> dict:
+        """Write the PEtab tables.
+
+        Returns the PEtab problem configuration.
+        """
+        raise NotImplementedError
+
+    def _lint(self, yaml_path: Path) -> None:
+        """Validate the written PEtab problem."""
+        raise NotImplementedError
+
+    def _solution_extras(self, yaml_path: Path, llh: float) -> dict:
+        """Get additional arguments for `write_solution`."""
+        return {}
 
 
 @dataclass
-class PetabV2TestCase:
-    """A PEtab test case"""
+class PetabV1TestCase(_PetabTestCase):
+    """A PEtab v1 test case"""
 
-    id: int
-    brief: str
-    description: str
-    model: Path
-    condition_dfs: list[pd.DataFrame]
-    observable_dfs: list[pd.DataFrame]
-    measurement_dfs: list[pd.DataFrame]
-    simulation_dfs: list[pd.DataFrame]
-    parameter_df: pd.DataFrame
+    version: ClassVar[str] = "v1.0.0"
+    _calculate: ClassVar[ModuleType] = calculate_v1
+
+    def _write_tables(
+        self, dir_: Path, format_: str, model_files: list[str]
+    ) -> dict:
+        problem_config = {
+            C1.SBML_FILES: model_files,
+            C1.CONDITION_FILES: [],
+            C1.MEASUREMENT_FILES: [],
+            C1.OBSERVABLE_FILES: [],
+        }
+        config = {
+            C1.FORMAT_VERSION: 1,
+            C1.PROBLEMS: [problem_config],
+            C1.PARAMETER_FILE: "_parameters.tsv",
+        }
+        v1.write_parameter_df(
+            self.parameter_df, dir_ / config[C1.PARAMETER_FILE]
+        )
+        for name, writer, dfs, config_key in (
+            (
+                "conditions",
+                v1.write_condition_df,
+                self.condition_dfs,
+                C1.CONDITION_FILES,
+            ),
+            (
+                "observables",
+                v1.write_observable_df,
+                self.observable_dfs,
+                C1.OBSERVABLE_FILES,
+            ),
+            (
+                "measurements",
+                v1.write_measurement_df,
+                self.measurement_dfs,
+                C1.MEASUREMENT_FILES,
+            ),
+        ):
+            _write_dfs_to_files(
+                dir_, name, writer, _as_list(dfs), problem_config[config_key]
+            )
+
+        v1.validate(config, path_prefix=dir_)
+        return config
+
+    def _lint(self, yaml_path: Path) -> None:
+        problem = v1.Problem.from_yaml(yaml_path)
+        if lint_problem_v1(problem):
+            raise RuntimeError(
+                f"Invalid PEtab problem generated: {yaml_path}. "
+                "See messages above."
+            )
+
+
+@dataclass
+class PetabV2TestCase(_PetabTestCase):
+    """A PEtab v2 test case"""
+
     mapping_df: pd.DataFrame = None
     experiment_dfs: list[pd.DataFrame] = None
-    version = "v2.0.0"
+
+    version: ClassVar[str] = "v2.0.0"
+    _calculate: ClassVar[ModuleType] = calculate_v2
 
     @staticmethod
     def from_problem(
         id: int,
-        problem: v1.Problem,
+        problem: v2.Problem,
         model: Path,
         brief: str,
         description: str,
@@ -264,225 +282,114 @@ class PetabV2TestCase:
             parameter_df=problem.parameter_df,
         )
 
-    @staticmethod
-    def load(case_dir: Path, case_id: str) -> PetabV2TestCase:
-        """Load a test case definition module."""
-        from petab.v2 import option_context
+    @classmethod
+    def _import_context(cls) -> contextlib.AbstractContextManager:
+        return v2.option_context(table_columns="non_empty")
 
-        sys.path.append(str(case_dir))
-        with option_context(table_columns="non_empty"):
-            case_module = importlib.import_module(case_id)
-        sys.path.pop()
-        # noinspection PyUnresolvedReferences
-        case: PetabV2TestCase = case_module.case
-        del sys.modules[case_id]
-        return case
-
-    def write(self, version: str, format_: str):
-        """Write the test case to files."""
-        from petab.v2 import Problem, Uniform
-        from petab.v2.calculate import calculate_chi2, calculate_llh
-
-        self.write_problem(
-            format_=format_,
-        )
-
-        chi2 = calculate_chi2(
-            self.measurement_dfs,
-            self.simulation_dfs,
-            self.observable_dfs,
-            self.parameter_df,
-        )
-        llh = calculate_llh(
-            self.measurement_dfs,
-            self.simulation_dfs,
-            self.observable_dfs,
-            self.parameter_df,
-        )
-
-        yaml_path = get_case_dir(
-            id_=self.id, format_=format_, version=self.version
-        ) / problem_yaml_name(self.id)
-        problem = Problem.from_yaml(yaml_path)
-
-        if problem.has_ml_objective:
-            log_prior = None
-            unnorm_log_posterior = None
-        else:
-            log_prior = {
-                p.id: log(
-                    float(
-                        (
-                            p.prior_dist
-                            if p.prior_dist
-                            else Uniform(p.lb, p.ub)
-                        ).pdf(p.nominal_value)
-                    )
-                )
-                for p in problem.parameters
-                if p.estimate
-            }
-            unnorm_log_posterior = llh + sum(log_prior.values())
-
-        write_solution(
-            test_id=self.id,
-            simulation_dfs=self.simulation_dfs,
-            chi2=chi2,
-            llh=llh,
-            version=version,
-            format_=format_,
-            log_prior=log_prior,
-            unnorm_log_posterior=unnorm_log_posterior,
-        )
-
-    def write_problem(
-        self,
-        format_: str = "sbml",
-    ) -> None:
-        """Write the PEtab problem for a given test to files.
-
-        Parameters
-        ----------
-        format_: Model format (SBML/PySB)
-        """
-        format_version = self.version[1:]
-        test_id = self.id
-        print(f"Writing case {self.version} {format_} {test_id}...")
-        # convenience
-        condition_dfs = (
-            [self.condition_dfs]
-            if isinstance(self.condition_dfs, pd.DataFrame)
-            else self.condition_dfs
-        )
-        observable_dfs = (
-            [self.observable_dfs]
-            if isinstance(self.observable_dfs, pd.DataFrame)
-            else self.observable_dfs
-        )
-        measurement_dfs = (
-            [self.measurement_dfs]
-            if isinstance(self.measurement_dfs, pd.DataFrame)
-            else self.measurement_dfs
-        )
-        experiment_dfs = (
-            [self.experiment_dfs]
-            if isinstance(self.experiment_dfs, pd.DataFrame)
-            else self.experiment_dfs
-        )
-        mapping_df = self.mapping_df
-        model_files = (
-            [self.model] if isinstance(self.model, Path) else self.model
-        )
-        parameter_dfs = [self.parameter_df]
-
-        # id to string
-        dir_ = get_case_dir(id_=test_id, format_=format_, version=self.version)
-
-        # petab yaml
+    def _write_tables(
+        self, dir_: Path, format_: str, model_files: list[str]
+    ) -> dict:
         config = {
-            C2.FORMAT_VERSION: format_version,
+            C2.FORMAT_VERSION: self.version[1:],
+            C2.MODEL_FILES: {
+                f"model_{i_model}": {
+                    C2.MODEL_LANGUAGE: format_,
+                    C2.MODEL_LOCATION: model_file,
+                }
+                for i_model, model_file in enumerate(model_files)
+            },
             C2.PARAMETER_FILES: [],
             C2.CONDITION_FILES: [],
             C2.MEASUREMENT_FILES: [],
             C2.OBSERVABLE_FILES: [],
+            C2.EXPERIMENT_FILES: [],
         }
-
-        if format_ == "sbml":
-            suffix = ".xml"
-        else:
-            suffix = ".py"
-
-        # copy models
-        copied_model_files = []
-        for i_sbml, model_file in enumerate(model_files):
-            if len(model_files) == 1:
-                copied_model_file = f"_model{suffix}"
-            else:
-                copied_model_file = f"_model{i_sbml}{suffix}"
-            try:
-                copyfile(
-                    dir_ / model_file,
-                    dir_ / copied_model_file,
-                )
-            except SameFileError:
-                pass
-            copied_model_files.append(copied_model_file)
-
-        petab = v2
-        config[C2.MODEL_FILES] = {}
-        config[C2.EXPERIMENT_FILES] = []
-        for model_idx, model_file in enumerate(copied_model_files):
-            config[C2.MODEL_FILES][f"model_{model_idx}"] = {
-                C2.MODEL_LANGUAGE: format_,
-                C2.MODEL_LOCATION: model_file,
-            }
-
-        # write parameters
-        _write_dfs_to_files(
-            dir_,
-            "parameters",
-            petab.write_parameter_df,
-            parameter_dfs,
-            config[C2.PARAMETER_FILES],
-        )
-
-        # write conditions
-        _write_dfs_to_files(
-            dir_,
-            "conditions",
-            petab.write_condition_df,
-            condition_dfs,
-            config[C2.CONDITION_FILES],
-            skip_empty=True,
-        )
-
-        # write observables
-        _write_dfs_to_files(
-            dir_,
-            "observables",
-            petab.write_observable_df,
-            observable_dfs,
-            config[C2.OBSERVABLE_FILES],
-        )
-
-        # write measurements
-        _write_dfs_to_files(
-            dir_,
-            "measurements",
-            petab.write_measurement_df,
-            measurement_dfs,
-            config[C2.MEASUREMENT_FILES],
-        )
-
-        # write experiments
-        if experiment_dfs is not None:
-            config.setdefault(C2.EXPERIMENT_FILES, [])
-            _write_dfs_to_files(
-                dir_,
+        for name, writer, dfs, config_key, skip_empty in (
+            (
+                "parameters",
+                v2.write_parameter_df,
+                [self.parameter_df],
+                C2.PARAMETER_FILES,
+                False,
+            ),
+            (
+                "conditions",
+                v2.write_condition_df,
+                self.condition_dfs,
+                C2.CONDITION_FILES,
+                True,
+            ),
+            (
+                "observables",
+                v2.write_observable_df,
+                self.observable_dfs,
+                C2.OBSERVABLE_FILES,
+                False,
+            ),
+            (
+                "measurements",
+                v2.write_measurement_df,
+                self.measurement_dfs,
+                C2.MEASUREMENT_FILES,
+                False,
+            ),
+            (
                 "experiments",
                 v2.write_experiment_df,
-                experiment_dfs,
-                config[C2.EXPERIMENT_FILES],
+                self.experiment_dfs,
+                C2.EXPERIMENT_FILES,
+                False,
+            ),
+        ):
+            if dfs is None:
+                continue
+            _write_dfs_to_files(
+                dir_,
+                name,
+                writer,
+                _as_list(dfs),
+                config[config_key],
+                skip_empty=skip_empty,
             )
 
-        if mapping_df is not None:
-            # write mapping table
+        if self.mapping_df is not None:
             mappings_file = "_mapping.tsv"
-            petab.write_mapping_df(
-                mapping_df, os.path.join(dir_, mappings_file)
-            )
+            v2.write_mapping_df(self.mapping_df, dir_ / mappings_file)
             config[C2.MAPPING_FILES] = [mappings_file]
 
-        # write yaml
-        yaml_file = problem_yaml_name(test_id)
-        yaml_path = os.path.join(dir_, yaml_file)
-        with open(yaml_path, "w") as outfile:
-            yaml.dump(config, outfile, default_flow_style=False)
+        return config
 
-        # validate written PEtab files
+    def _lint(self, yaml_path: Path) -> None:
         if validation_results := lint_problem_v2(yaml_path):
-            logger.critical(f"Invalid PEtab problem generated for {dir_}.")
             validation_results.log(logger=logger)
+            if validation_results.has_errors():
+                raise RuntimeError(
+                    f"Invalid PEtab problem generated: {yaml_path}. "
+                    "See messages above."
+                )
+
+    def _solution_extras(self, yaml_path: Path, llh: float) -> dict:
+        """Get the log-prior and the unnormalized log-posterior."""
+        problem = v2.Problem.from_yaml(yaml_path)
+        if problem.has_ml_objective:
+            return {}
+
+        nominal_values = {p.id: p.nominal_value for p in problem.parameters}
+        log_prior = {
+            parameter_id: log(float(prior.pdf(nominal_values[parameter_id])))
+            for parameter_id, prior in problem.get_priors().items()
+        }
+        return {
+            "log_prior": log_prior,
+            "unnorm_log_posterior": llh + sum(log_prior.values()),
+        }
+
+
+def _as_list(
+    dfs: pd.DataFrame | list[pd.DataFrame],
+) -> list[pd.DataFrame]:
+    """Wrap a single data frame in a list."""
+    return [dfs] if isinstance(dfs, pd.DataFrame) else dfs
 
 
 def get_case_dir(id_: int | str, format_: str, version: str) -> Path:
