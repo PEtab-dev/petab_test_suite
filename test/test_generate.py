@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from petabtests import LLH, LOG_PRIOR, load_solution
+from petabtests._create import create_all, create_case
 from petabtests.C import CASES_DIR
-from petabtests.core import create_all, create_case
 
 
 def test_check_cases_up_to_date():
@@ -45,7 +45,7 @@ def _v2_case(observable_formula: str):
     from petab.v2.C import MEASUREMENT, SIMULATION
     from petab.v2.core import Measurement, Observable, Parameter
 
-    from petabtests import DEFAULT_SBML_FILE, PetabV2TestCase
+    from petabtests._create import DEFAULT_SBML_FILE, PetabV2TestCase
 
     problem = Problem()
     problem += Observable(
@@ -98,12 +98,12 @@ def test_write_invalid_v2(cases_dir):
 
 
 def test_load_checks(tmp_path):
-    from petabtests import PetabV1TestCase, PetabV2TestCase
+    from petabtests._create import PetabV1TestCase, PetabV2TestCase
 
     case_dir = tmp_path / "0007"
     case_dir.mkdir()
     (case_dir / "0007.py").write_text(
-        "from petabtests import PetabV2TestCase\n"
+        "from petabtests._create import PetabV2TestCase\n"
         "case = PetabV2TestCase(*range(9))\n"
     )
     with pytest.raises(TypeError, match="expected a PetabV1TestCase"):

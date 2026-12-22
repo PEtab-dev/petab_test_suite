@@ -5,7 +5,7 @@ import numpy as np
 from petab.v2 import Problem
 from petab.v2.C import *
 
-from petabtests import PetabV2TestCase
+from petabtests._create import PetabV2TestCase
 
 DESCRIPTION = cleandoc("""
 ## Objective

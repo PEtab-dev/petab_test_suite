@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 from petab.v1.C import *
 
-from petabtests import (
+from petabtests._create import (
     PetabV1TestCase,
     analytical_a,
     analytical_b,

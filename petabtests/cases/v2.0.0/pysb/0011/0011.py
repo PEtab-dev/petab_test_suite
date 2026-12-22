@@ -4,7 +4,7 @@ from pathlib import Path
 from petab.v2 import Problem
 from petab.v2.C import *
 
-from petabtests import PetabV2TestCase, analytical_a
+from petabtests._create import PetabV2TestCase, analytical_a
 
 DESCRIPTION = cleandoc("""
 ## Objective
