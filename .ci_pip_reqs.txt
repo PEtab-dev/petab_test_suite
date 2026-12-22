@@ -1,4 +1,0 @@
-pytest
-ruff
-git+https://github.com/PEtab-dev/libpetab-python@main
-sympy>=1.12.1
