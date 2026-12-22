@@ -10,7 +10,6 @@ from petabtests.C import CASES_DIR
 
 
 def test_check_cases_up_to_date():
-    sys.path.insert(0, CASES_DIR)
     create_all()
     res = subprocess.run(
         [
