@@ -51,6 +51,9 @@ include = ["petabtests*"]
 [tool.setuptools.package-data]
 petabtests = ["conversion.xml", "cases/**/*"]
 
+[tool.setuptools.exclude-package-data]
+petabtests = ["**/__pycache__/*", "**/*.py[cod]"]
+
 [tool.uv]
 # pysb<1.17 fails to build: its legacy `ez_setup.py` bootstrap downloads
 # setuptools from a defunct pypi.python.org URL.
