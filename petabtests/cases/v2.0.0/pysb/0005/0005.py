@@ -109,10 +109,6 @@ case = PetabV2TestCase(
     "parameter table.",
     description=DESCRIPTION,
     model=Path("conversion_modified_pysb.py"),
-    condition_dfs=[problem.condition_df],
-    observable_dfs=[problem.observable_df],
-    measurement_dfs=[problem.measurement_df],
-    simulation_dfs=[simulation_df],
-    parameter_df=problem.parameter_df,
-    experiment_dfs=[problem.experiment_df],
+    problem=problem,
+    simulation_df=simulation_df,
 )

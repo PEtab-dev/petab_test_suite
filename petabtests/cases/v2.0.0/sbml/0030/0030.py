@@ -106,7 +106,7 @@ simulation_df[SIMULATION] = [
     (conc10 + 5 * dSdt),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=30,
     brief="Simultaneous trigger of PEtab condition and SBML event.",
     description=DESCRIPTION,

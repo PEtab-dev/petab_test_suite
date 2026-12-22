@@ -55,10 +55,6 @@ case = PetabV2TestCase(
     brief="Simulation. Two conditions. Numeric parameter override.",
     description=DESCRIPTION,
     model=DEFAULT_PYSB_FILE,
-    condition_dfs=[problem.condition_df],
-    observable_dfs=[problem.observable_df],
-    measurement_dfs=[problem.measurement_df],
-    simulation_dfs=[simulation_df],
-    experiment_dfs=[problem.experiment_df],
-    parameter_df=problem.parameter_df,
+    problem=problem,
+    simulation_df=simulation_df,
 )

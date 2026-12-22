@@ -66,7 +66,7 @@ simulation_df[SIMULATION] = [
     *(analytical_b(t - 5, a5, b0, k1, k2) for t in ts),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=41,
     brief="Simulation. Non-zero simulation start time. `time` in the target "
     "value of a species change in the first period.",

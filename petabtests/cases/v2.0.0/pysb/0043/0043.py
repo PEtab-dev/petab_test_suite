@@ -90,7 +90,7 @@ simulation_df[SIMULATION] = [
     *(analytical_b(t, a_new, b_ss, k1, k2) for t in ts),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=43,
     brief="Simulation. Preequilibration. Estimated parameter-dependent "
     "species changes in and after preequilibration.",

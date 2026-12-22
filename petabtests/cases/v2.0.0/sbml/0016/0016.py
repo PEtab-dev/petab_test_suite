@@ -105,7 +105,7 @@ simulation_df[SIMULATION] = [
     (conc10 + 5 * dSdt),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=16,
     brief="Simultaneous state-dependent re-initialization of compartment size and contained species followed by event.",
     description=DESCRIPTION,

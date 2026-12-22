@@ -64,7 +64,7 @@ simulation_df[SIMULATION] = [
     analytical_a(3.0, a0=(a7 + 5.0), b0=b7, k1=k1, k2=k2),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=28,
     brief="Simulation. None t0 condition applied at time-point "
     "without measurements.",

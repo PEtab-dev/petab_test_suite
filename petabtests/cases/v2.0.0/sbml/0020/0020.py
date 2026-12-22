@@ -71,7 +71,7 @@ simulation_df[SIMULATION] = [
     *(analytical_b(t, 2, 3, 0.8, 0.6) for t in (0, 10)),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=20,
     brief="Simulation. Estimated initial value via conditions table.",
     description=DESCRIPTION,

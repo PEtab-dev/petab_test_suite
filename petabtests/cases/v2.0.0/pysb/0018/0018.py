@@ -65,7 +65,7 @@ simulation_df[SIMULATION] = [
     analytical_b(0, 1, steady_state_b, 0.8, 0.6),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=18,
     brief="Simulation. Preequilibration. Non-zero simulation start time.",
     description=DESCRIPTION,

@@ -73,7 +73,7 @@ simulation_df[SIMULATION] = [
     *(analytical_b(t, initial_A, 3, 0.8, 0.6) for t in (0, 10)),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=32,
     brief="Simulation. A parameter to estimate both sets initial value and appears in observable \
         formulas",

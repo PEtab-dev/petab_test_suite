@@ -55,11 +55,6 @@ class _PetabTestCase:
     brief: str
     description: str
     model: Path | str | AntimonyModel | list[Path | str | AntimonyModel]
-    condition_dfs: list[pd.DataFrame]
-    observable_dfs: list[pd.DataFrame]
-    measurement_dfs: list[pd.DataFrame]
-    simulation_dfs: list[pd.DataFrame]
-    parameter_df: pd.DataFrame
 
     #: The name of the PEtab version directory, e.g., "v1.0.0".
     version: ClassVar[str]
@@ -75,7 +70,7 @@ class _PetabTestCase:
         """
         sys.path.append(str(case_dir))
         try:
-            with cls._import_context():
+            with cls._context():
                 case_module = importlib.import_module(case_id)
         finally:
             sys.path.remove(str(case_dir))
@@ -94,8 +89,8 @@ class _PetabTestCase:
         return case
 
     @classmethod
-    def _import_context(cls) -> contextlib.AbstractContextManager:
-        """Context for importing the test case definition module."""
+    def _context(cls) -> contextlib.AbstractContextManager:
+        """Context for importing and writing the test case."""
         return contextlib.nullcontext()
 
     def write(self, version: str, format_: str) -> None:
@@ -104,19 +99,19 @@ class _PetabTestCase:
             raise ValueError(
                 f"Cannot write a {type(self).__name__} as PEtab {version}."
             )
+        with self._context():
+            self._write(format_)
+
+    def _write(self, format_: str) -> None:
         self.write_problem(format_=format_)
 
-        args = (
-            self.measurement_dfs,
-            self.simulation_dfs,
-            self.observable_dfs,
-            self.parameter_df,
-        )
+        args = self._calculate_args()
+        simulation_dfs = args[1]
         llh = self._calculate.calculate_llh(*args)
         yaml_path = self._case_dir(format_) / problem_yaml_name(self.id)
         write_solution(
             test_id=self.id,
-            simulation_dfs=self.simulation_dfs,
+            simulation_dfs=simulation_dfs,
             chi2=self._calculate.calculate_chi2(*args),
             llh=llh,
             version=self.version,
@@ -172,6 +167,13 @@ class _PetabTestCase:
             copied_model_files.append(copied_model_file)
         return copied_model_files
 
+    def _calculate_args(self) -> tuple:
+        """Get the measurement, simulation, observable and parameter tables.
+
+        These are the arguments for `calculate_chi2` and `calculate_llh`.
+        """
+        raise NotImplementedError
+
     def _write_tables(
         self, dir_: Path, format_: str, model_files: list[str]
     ) -> dict:
@@ -194,8 +196,22 @@ class _PetabTestCase:
 class PetabV1TestCase(_PetabTestCase):
     """A PEtab v1 test case"""
 
+    condition_dfs: list[pd.DataFrame]
+    observable_dfs: list[pd.DataFrame]
+    measurement_dfs: list[pd.DataFrame]
+    simulation_dfs: list[pd.DataFrame]
+    parameter_df: pd.DataFrame
+
     version: ClassVar[str] = "v1.0.0"
     _calculate: ClassVar[ModuleType] = calculate_v1
+
+    def _calculate_args(self) -> tuple:
+        return (
+            _as_list(self.measurement_dfs),
+            _as_list(self.simulation_dfs),
+            _as_list(self.observable_dfs),
+            self.parameter_df,
+        )
 
     def _write_tables(
         self, dir_: Path, format_: str, model_files: list[str]
@@ -254,49 +270,23 @@ class PetabV1TestCase(_PetabTestCase):
 class PetabV2TestCase(_PetabTestCase):
     """A PEtab v2 test case"""
 
-    mapping_df: pd.DataFrame = None
-    experiment_dfs: list[pd.DataFrame] = None
+    problem: v2.Problem
+    simulation_df: pd.DataFrame
 
     version: ClassVar[str] = "v2.0.0"
     _calculate: ClassVar[ModuleType] = calculate_v2
 
-    @staticmethod
-    def from_problem(
-        id: int,
-        problem: v2.Problem,
-        model: Path,
-        brief: str,
-        description: str,
-        simulation_df: pd.DataFrame,
-    ) -> PetabV2TestCase:
-        """Create a PEtab test case from a PEtab problem."""
-        return PetabV2TestCase(
-            id=id,
-            brief=brief,
-            description=description,
-            model=model,
-            experiment_dfs=[df]
-            if (df := problem.experiment_df) is not None and not df.empty
-            else [],
-            condition_dfs=[df]
-            if (df := problem.condition_df) is not None and not df.empty
-            else [],
-            observable_dfs=[df]
-            if not (df := problem.observable_df).empty
-            else [],
-            measurement_dfs=[df]
-            if not (df := problem.measurement_df).empty
-            else [],
-            simulation_dfs=[simulation_df],
-            mapping_df=df
-            if (df := problem.mapping_df) is not None and not df.empty
-            else None,
-            parameter_df=problem.parameter_df,
-        )
-
     @classmethod
-    def _import_context(cls) -> contextlib.AbstractContextManager:
+    def _context(cls) -> contextlib.AbstractContextManager:
         return v2.option_context(table_columns="non_empty")
+
+    def _calculate_args(self) -> tuple:
+        return (
+            [self.problem.measurement_df],
+            [self.simulation_df],
+            [self.problem.observable_df],
+            self.problem.parameter_df,
+        )
 
     def _write_tables(
         self, dir_: Path, format_: str, model_files: list[str]
@@ -315,59 +305,62 @@ class PetabV2TestCase(_PetabTestCase):
             C2.MEASUREMENT_FILES: [],
             C2.OBSERVABLE_FILES: [],
             C2.EXPERIMENT_FILES: [],
+            C2.MAPPING_FILES: [],
         }
-        for name, writer, dfs, config_key, skip_empty in (
+        problem = self.problem
+        for name, writer, tables, config_key in (
             (
                 "parameters",
                 v2.write_parameter_df,
-                [self.parameter_df],
+                problem.parameter_tables,
                 C2.PARAMETER_FILES,
-                False,
             ),
             (
                 "conditions",
                 v2.write_condition_df,
-                self.condition_dfs,
+                problem.condition_tables,
                 C2.CONDITION_FILES,
-                True,
             ),
             (
                 "observables",
                 v2.write_observable_df,
-                self.observable_dfs,
+                problem.observable_tables,
                 C2.OBSERVABLE_FILES,
-                False,
             ),
             (
                 "measurements",
                 v2.write_measurement_df,
-                self.measurement_dfs,
+                problem.measurement_tables,
                 C2.MEASUREMENT_FILES,
-                False,
             ),
             (
                 "experiments",
                 v2.write_experiment_df,
-                self.experiment_dfs,
+                problem.experiment_tables,
                 C2.EXPERIMENT_FILES,
-                False,
+            ),
+            (
+                "mapping",
+                v2.write_mapping_df,
+                problem.mapping_tables,
+                C2.MAPPING_FILES,
             ),
         ):
-            if dfs is None:
-                continue
+            dfs = [table.to_df() for table in tables]
+            if name == "observables":
+                dfs = [_drop_default_noise_distribution(df) for df in dfs]
             _write_dfs_to_files(
                 dir_,
                 name,
                 writer,
-                _as_list(dfs),
+                dfs,
                 config[config_key],
-                skip_empty=skip_empty,
+                skip_empty=True,
             )
 
-        if self.mapping_df is not None:
-            mappings_file = "_mapping.tsv"
-            v2.write_mapping_df(self.mapping_df, dir_ / mappings_file)
-            config[C2.MAPPING_FILES] = [mappings_file]
+        if not config[C2.MAPPING_FILES]:
+            # optional
+            del config[C2.MAPPING_FILES]
 
         return config
 
@@ -395,6 +388,19 @@ class PetabV2TestCase(_PetabTestCase):
             "log_prior": log_prior,
             "unnorm_log_posterior": llh + sum(log_prior.values()),
         }
+
+
+def _drop_default_noise_distribution(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop the optional noise distribution column if all values are normal.
+
+    This way, most cases also test the default noise distribution.
+    """
+    if (
+        C2.NOISE_DISTRIBUTION in df
+        and (df[C2.NOISE_DISTRIBUTION] == C2.NORMAL).all()
+    ):
+        return df.drop(columns=C2.NOISE_DISTRIBUTION)
+    return df
 
 
 def _as_list(

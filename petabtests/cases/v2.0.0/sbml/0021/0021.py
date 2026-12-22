@@ -54,9 +54,6 @@ case = PetabV2TestCase(
     brief="Observable-dependent noise formula.",
     description=DESCRIPTION,
     model=DEFAULT_SBML_FILE,
-    condition_dfs=[],
-    observable_dfs=[problem.observable_df],
-    measurement_dfs=[problem.measurement_df],
-    simulation_dfs=[simulation_df],
-    parameter_df=problem.parameter_df,
+    problem=problem,
+    simulation_df=simulation_df,
 )

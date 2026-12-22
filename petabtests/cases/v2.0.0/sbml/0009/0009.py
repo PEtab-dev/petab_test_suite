@@ -55,7 +55,7 @@ simulation_df[SIMULATION] = [
     for t in simulation_df[TIME]
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=9,
     brief="Simulation. Preequilibration.",
     description=DESCRIPTION,

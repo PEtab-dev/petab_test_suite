@@ -145,7 +145,7 @@ simulation_df[SIMULATION] = [
     analytical_b(5, a_c10, b_c10, k1, k2),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=22,
     brief="Simultaneous re-initialization of compartment size and contained species.",
     description=DESCRIPTION,

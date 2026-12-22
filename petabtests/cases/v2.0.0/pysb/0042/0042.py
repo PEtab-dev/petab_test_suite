@@ -97,7 +97,7 @@ simulation_df[SIMULATION] = [
     analytical_b(5, a5_new, b_ss, k1, k2),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=42,
     brief="Simulation. Preequilibration. Non-zero simulation start time. "
     "Species change after the first period with `time`, an estimated "

@@ -62,7 +62,7 @@ simulation_df[SIMULATION] = [
     1500,
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=23,
     brief="Events during steady-state simulations.",
     description=DESCRIPTION,

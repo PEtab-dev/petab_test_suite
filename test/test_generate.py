@@ -60,7 +60,7 @@ def _v2_case(observable_formula: str):
     simulation_df = problem.measurement_df.rename(
         columns={MEASUREMENT: SIMULATION}
     )
-    return PetabV2TestCase.from_problem(
+    return PetabV2TestCase(
         id=1,
         problem=problem,
         brief="",
@@ -102,7 +102,7 @@ def test_load_checks(tmp_path):
     case_dir.mkdir()
     (case_dir / "0007.py").write_text(
         "from petabtests._create import PetabV2TestCase\n"
-        "case = PetabV2TestCase(*range(9))\n"
+        "case = PetabV2TestCase(*range(6))\n"
     )
     with pytest.raises(TypeError, match="expected a PetabV1TestCase"):
         PetabV1TestCase.load(case_dir, "0007")

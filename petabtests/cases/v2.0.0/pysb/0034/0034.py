@@ -60,7 +60,7 @@ simulation_df[SIMULATION] = [
     analytical_a(5.0, a0=a10, b0=b10, k1=k1_new, k2=k2),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=34,
     brief="Simulation. Rate parameter changed to an estimated parameter at "
     "a non-initial time point.",

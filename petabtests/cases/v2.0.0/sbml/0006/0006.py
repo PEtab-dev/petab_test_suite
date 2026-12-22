@@ -1,6 +1,6 @@
 from inspect import cleandoc
 
-import pandas as pd
+from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
@@ -34,40 +34,49 @@ mass action kinetics.
 
 # problem --------------------------------------------------------------------
 
-measurement_df = pd.DataFrame(
-    data={
-        OBSERVABLE_ID: ["obs_a", "obs_a", "obs_b", "obs_b"],
-        EXPERIMENT_ID: [""] * 4,
-        TIME: [0, 10, 0, 10],
-        MEASUREMENT: [0.7, 0.1, 0.2, 1.0],
-        OBSERVABLE_PARAMETERS: [10, 15, "", ""],
-        NOISE_PARAMETERS: [0.5, 2, 0.3, 1.5],
-    }
+problem = Problem()
+
+problem.add_observable(
+    "obs_a",
+    "obs_a_scale * A",
+    noise_formula="2 * noiseParameter1_obs_a",
+    observable_placeholders=["obs_a_scale"],
+    noise_placeholders=["noiseParameter1_obs_a"],
+)
+problem.add_observable(
+    "obs_b",
+    "B",
+    noise_formula="noiseParameter1_obs_b",
+    noise_placeholders=["noiseParameter1_obs_b"],
 )
 
-observable_df = pd.DataFrame(
-    data={
-        OBSERVABLE_ID: ["obs_a", "obs_b"],
-        OBSERVABLE_FORMULA: ["obs_a_scale * A", "B"],
-        NOISE_FORMULA: ["2 * noiseParameter1_obs_a", "noiseParameter1_obs_b"],
-        OBSERVABLE_PLACEHOLDERS: ["obs_a_scale", ""],
-        NOISE_PLACEHOLDERS: ["noiseParameter1_obs_a", "noiseParameter1_obs_b"],
-    }
-).set_index([OBSERVABLE_ID])
+problem.add_measurement(
+    "obs_a",
+    time=0,
+    measurement=0.7,
+    observable_parameters=10,
+    noise_parameters=0.5,
+)
+problem.add_measurement(
+    "obs_a",
+    time=10,
+    measurement=0.1,
+    observable_parameters=15,
+    noise_parameters=2,
+)
+problem.add_measurement("obs_b", time=0, measurement=0.2, noise_parameters=0.3)
+problem.add_measurement(
+    "obs_b", time=10, measurement=1.0, noise_parameters=1.5
+)
 
-parameter_df = pd.DataFrame(
-    data={
-        PARAMETER_ID: ["a0", "b0", "k1", "k2"],
-        LOWER_BOUND: [0] * 4,
-        UPPER_BOUND: [10] * 4,
-        NOMINAL_VALUE: [1, 0, 0.8, 0.6],
-        ESTIMATE: ["true"] * 4,
-    }
-).set_index(PARAMETER_ID)
+problem.add_parameter("a0", lb=0, ub=10, nominal_value=1)
+problem.add_parameter("b0", lb=0, ub=10, nominal_value=0)
+problem.add_parameter("k1", lb=0, ub=10, nominal_value=0.8)
+problem.add_parameter("k2", lb=0, ub=10, nominal_value=0.6)
 
 # solutions ------------------------------------------------------------------
 
-simulation_df = measurement_df.copy(deep=True).rename(
+simulation_df = problem.measurement_df.copy(deep=True).rename(
     columns={MEASUREMENT: SIMULATION}
 )
 simulation_df[SIMULATION] = [
@@ -83,9 +92,6 @@ case = PetabV2TestCase(
     "parameter overrides, with and without scaling in the noise formula.",
     description=DESCRIPTION,
     model=DEFAULT_SBML_FILE,
-    condition_dfs=[],
-    observable_dfs=[observable_df],
-    measurement_dfs=[measurement_df],
-    simulation_dfs=[simulation_df],
-    parameter_df=parameter_df,
+    problem=problem,
+    simulation_df=simulation_df,
 )

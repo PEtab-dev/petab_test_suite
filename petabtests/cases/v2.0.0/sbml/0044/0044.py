@@ -109,7 +109,7 @@ simulation_df[SIMULATION] = [
     k2 * analytical_a(10, a0, b0, k1, k2),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=44,
     brief="Simulation. Parameter table entries replace InitialAssignments "
     "to parameters.",

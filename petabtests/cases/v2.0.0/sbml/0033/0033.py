@@ -1,6 +1,6 @@
 from inspect import cleandoc
 
-import pandas as pd
+from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import DEFAULT_SBML_FILE, PetabV2TestCase, analytical_a
@@ -21,38 +21,28 @@ mass action kinetics.
 
 # problem --------------------------------------------------------------------
 
-measurement_df = pd.DataFrame(
-    data={
-        OBSERVABLE_ID: ["obs_a", "obs_a"],
-        EXPERIMENT_ID: ["", ""],
-        TIME: [0, 10],
-        MEASUREMENT: [0.7, 0.1],
-        NOISE_PARAMETERS: [0.5, 0.5],
-    }
+problem = Problem()
+
+problem.add_observable(
+    "obs_a",
+    "A",
+    noise_formula="2 * noiseParameter1_obs_a",
+    noise_placeholders=["noiseParameter1_obs_a"],
 )
 
-observable_df = pd.DataFrame(
-    data={
-        OBSERVABLE_ID: ["obs_a"],
-        OBSERVABLE_FORMULA: ["A"],
-        NOISE_FORMULA: ["2 * noiseParameter1_obs_a"],
-        NOISE_PLACEHOLDERS: ["noiseParameter1_obs_a"],
-    }
-).set_index([OBSERVABLE_ID])
+problem.add_measurement("obs_a", time=0, measurement=0.7, noise_parameters=0.5)
+problem.add_measurement(
+    "obs_a", time=10, measurement=0.1, noise_parameters=0.5
+)
 
-parameter_df = pd.DataFrame(
-    data={
-        PARAMETER_ID: ["a0", "b0", "k1", "k2"],
-        LOWER_BOUND: [0] * 4,
-        UPPER_BOUND: [10] * 4,
-        NOMINAL_VALUE: [1, 0, 0.8, 0.6],
-        ESTIMATE: ["true"] * 4,
-    }
-).set_index(PARAMETER_ID)
+problem.add_parameter("a0", lb=0, ub=10, nominal_value=1)
+problem.add_parameter("b0", lb=0, ub=10, nominal_value=0)
+problem.add_parameter("k1", lb=0, ub=10, nominal_value=0.8)
+problem.add_parameter("k2", lb=0, ub=10, nominal_value=0.6)
 
 # solutions ------------------------------------------------------------------
 
-simulation_df = measurement_df.copy(deep=True).rename(
+simulation_df = problem.measurement_df.copy(deep=True).rename(
     columns={MEASUREMENT: SIMULATION}
 )
 simulation_df[SIMULATION] = [
@@ -65,9 +55,6 @@ case = PetabV2TestCase(
     "non-trivial noise formula.",
     description=DESCRIPTION,
     model=DEFAULT_SBML_FILE,
-    condition_dfs=[],
-    observable_dfs=[observable_df],
-    measurement_dfs=[measurement_df],
-    simulation_dfs=[simulation_df],
-    parameter_df=parameter_df,
+    problem=problem,
+    simulation_df=simulation_df,
 )

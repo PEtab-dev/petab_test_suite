@@ -85,7 +85,7 @@ simulation_df.iloc[3:, simulation_df.columns.get_loc(SIMULATION)] = [
 ][3:]
 
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=18,
     brief=(
         "Simulation. Preequilibration and RateRules. "

@@ -65,7 +65,7 @@ simulation_df[SIMULATION] = [
     for t in simulation_df[TIME][-1:]
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=17,
     brief="Simulation. Pre-equilibration. One species reinitialized, one not."
     "InitialAssignment to species overridden.",

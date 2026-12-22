@@ -1,2 +1,2 @@
-observableId	observableFormula	noiseFormula	noiseDistribution
-obs_p	p	1	normal
+observableId	observableFormula	noiseFormula
+obs_p	p	1

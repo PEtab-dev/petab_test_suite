@@ -74,7 +74,7 @@ simulation_df[SIMULATION] = [
     analytical_b(10.0, a0=a0, b0=b0, k1=k1, k2=k2) + 3.0,
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=31,
     brief="Simulation. Two PEtab conditions applied at the same time point.",
     description=DESCRIPTION,

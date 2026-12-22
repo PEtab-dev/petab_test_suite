@@ -69,7 +69,7 @@ simulation_df[SIMULATION] = [
     bimolecular_a(t, a0, b0, k1 / vol) for t in ts
 ] + [bimolecular_a(t, a0, b0, k1 / vol_new) for t in ts]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=36,
     brief="Simulation. Compartment size in the condition table, "
     "with volume-dependent dynamics.",
