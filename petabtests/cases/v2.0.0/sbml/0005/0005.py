@@ -77,7 +77,7 @@ simulation_df[SIMULATION] = [
     analytical_a(10, 1, 0, 0.8, 0.6) + offset for offset in [2, 3]
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=5,
     brief="Simulation. Condition-specific parameters only defined in "
     "parameter table.",

@@ -89,7 +89,7 @@ for _, a_init, c_init in experiments:
         simulations.extend([a, c_init + a_init - a])
 simulation_df[SIMULATION] = simulations
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=38,
     brief="Simulation. First-period species changes differing between "
     "experiments. Species without Initial changed.",

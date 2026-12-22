@@ -92,7 +92,7 @@ simulation_df[SIMULATION] = [
     bimolecular_b(5, a10, b10, k1 / vol_new),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=37,
     brief="Simulation. Compartment size and species changed at a "
     "non-initial time point.",

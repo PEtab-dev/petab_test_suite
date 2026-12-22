@@ -81,7 +81,7 @@ simulation_df[SIMULATION] = [
     synthesis_degradation_a(5, a10 + p_add, a0, kdeg),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=39,
     brief="Simulation. Parameter and species changed to estimated "
     "parameter-dependent values at a non-initial time point.",

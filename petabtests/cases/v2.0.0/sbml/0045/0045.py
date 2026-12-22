@@ -126,7 +126,7 @@ simulation_df[SIMULATION] = [
     for _, row in simulation_df.iterrows()
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=45,
     brief=(
         "Simulation. Initial assignments to a parameter and a species "

@@ -50,7 +50,7 @@ simulation_df[SIMULATION] = [
     analytical_a(t, a0=a0, b0=b0, k1=k1, k2=k2) for t in simulation_df[TIME]
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=35,
     brief="Simulation. Parameter used in an Initial changed in the first "
     "and in a later period.",

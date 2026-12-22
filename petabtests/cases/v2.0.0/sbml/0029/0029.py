@@ -46,7 +46,7 @@ simulation_df[SIMULATION] = [
 ]
 
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=29,
     problem=problem,
     brief="Simulation. Non-zero simulation start time",

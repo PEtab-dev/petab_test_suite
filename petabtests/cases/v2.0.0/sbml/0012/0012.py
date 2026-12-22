@@ -69,7 +69,7 @@ simulation_df[SIMULATION] = [
     ),
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=12,
     brief="Simulation. Initial compartment size in condition table.",
     description=DESCRIPTION,

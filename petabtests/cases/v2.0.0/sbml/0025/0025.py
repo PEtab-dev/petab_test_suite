@@ -82,7 +82,7 @@ simulation_df[SIMULATION] = [
     1,
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=25,
     brief="Non-truncated prior distributions.",
     description=DESCRIPTION,

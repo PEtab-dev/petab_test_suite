@@ -61,7 +61,7 @@ simulation_df[SIMULATION] = [
     b0,
 ]
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=2,
     brief="Simulation. Two conditions. Numeric parameter override.",
     description=DESCRIPTION,

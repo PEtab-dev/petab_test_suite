@@ -100,9 +100,6 @@ case = PetabV2TestCase(
     "parameter overrides, with and without scaling in the noise formula.",
     description=DESCRIPTION,
     model=DEFAULT_PYSB_FILE,
-    condition_dfs=[problem.condition_df],
-    observable_dfs=[problem.observable_df],
-    measurement_dfs=[problem.measurement_df],
-    simulation_dfs=[simulation_df],
-    parameter_df=problem.parameter_df,
+    problem=problem,
+    simulation_df=simulation_df,
 )

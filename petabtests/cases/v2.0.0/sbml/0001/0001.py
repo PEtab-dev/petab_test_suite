@@ -43,7 +43,7 @@ simulation_df[SIMULATION] = [
 ]
 
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=1,
     problem=problem,
     brief="Simulation. Nothing special.",

@@ -90,7 +90,7 @@ for t in [10, 15]:
     simulations.extend([total_a - ab, total_b - ab, ab])
 simulation_df[SIMULATION] = simulations
 
-case = PetabV2TestCase.from_problem(
+case = PetabV2TestCase(
     id=40,
     brief="Simulation. Species change at a non-initial time point in a "
     "model with conservation laws.",
