@@ -1,6 +1,10 @@
 import subprocess
 import sys
 
+import numpy as np
+import pytest
+
+from petabtests import LLH, LOG_PRIOR, load_solution
 from petabtests.C import CASES_DIR
 from petabtests.core import create_all, create_case
 
@@ -33,3 +37,78 @@ def test_create_case():
     version = "v2.0.0"
     id_ = "0022"
     create_case(format_=format_, version=version, id_=id_)
+
+
+def _v2_case(observable_formula: str):
+    """A minimal PEtab v2 test case using the default SBML model."""
+    from petab.v2 import Problem
+    from petab.v2.C import MEASUREMENT, SIMULATION
+    from petab.v2.core import Measurement, Observable, Parameter
+
+    from petabtests import DEFAULT_SBML_FILE, PetabV2TestCase
+
+    problem = Problem()
+    problem += Observable(
+        id="obs_a", formula=observable_formula, noise_formula=1
+    )
+    problem += Measurement(observable_id="obs_a", time=0, measurement=1)
+    for parameter_id, value in {
+        "a0": 1,
+        "b0": 0,
+        "k1": 0.8,
+        "k2": 0.6,
+    }.items():
+        problem += Parameter(id=parameter_id, lb=0, ub=10, nominal_value=value)
+    simulation_df = problem.measurement_df.rename(
+        columns={MEASUREMENT: SIMULATION}
+    )
+    return PetabV2TestCase.from_problem(
+        id=1,
+        problem=problem,
+        brief="",
+        description="",
+        model=DEFAULT_SBML_FILE,
+        simulation_df=simulation_df,
+    )
+
+
+@pytest.fixture
+def cases_dir(tmp_path, monkeypatch):
+    """Write test cases to a temporary directory."""
+    from petabtests import file
+
+    monkeypatch.setattr(file, "CASES_DIR", tmp_path)
+    (tmp_path / "v2.0.0" / "sbml" / "0001").mkdir(parents=True)
+    return tmp_path
+
+
+def test_write_v2(cases_dir):
+    _v2_case("A").write(version="v2.0.0", format_="sbml")
+    solution = load_solution(1, "sbml", version="v2.0.0")
+    assert solution[LLH] == pytest.approx(-0.5 * np.log(2 * np.pi))
+    # no priors -> maximum likelihood objective
+    assert LOG_PRIOR not in solution
+    assert (cases_dir / "v2.0.0" / "sbml" / "0001" / "_model.xml").is_file()
+
+
+def test_write_invalid_v2(cases_dir):
+    """Invalid v2 problems are an error, not only logged."""
+    with pytest.raises(RuntimeError, match="Invalid PEtab problem"):
+        _v2_case("undefined_symbol").write(version="v2.0.0", format_="sbml")
+
+
+def test_load_checks(tmp_path):
+    from petabtests import PetabV1TestCase, PetabV2TestCase
+
+    case_dir = tmp_path / "0007"
+    case_dir.mkdir()
+    (case_dir / "0007.py").write_text(
+        "from petabtests import PetabV2TestCase\n"
+        "case = PetabV2TestCase(*range(9))\n"
+    )
+    with pytest.raises(TypeError, match="expected a PetabV1TestCase"):
+        PetabV1TestCase.load(case_dir, "0007")
+    with pytest.raises(ValueError, match="has ID 0, expected 0007"):
+        PetabV2TestCase.load(case_dir, "0007")
+    assert str(case_dir) not in sys.path
+    assert "0007" not in sys.modules
