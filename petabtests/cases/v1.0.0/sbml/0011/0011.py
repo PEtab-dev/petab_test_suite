@@ -1,13 +1,12 @@
 from inspect import cleandoc
-from pathlib import Path
 
 import pandas as pd
 from petab.v1.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV1TestCase,
     analytical_a,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -40,8 +39,6 @@ model *petab_test_0011()
   k2 = 0;
 end
 """
-model_file = Path(__file__).parent / "_model.xml"
-model_file.write_text(antimony_to_sbml_str(ant_model))
 
 condition_df = pd.DataFrame(data={CONDITION_ID: ["c0"], "B": [2]}).set_index(
     [CONDITION_ID]
@@ -88,7 +85,7 @@ case = PetabV1TestCase(
     id=11,
     brief="Simulation. InitialAssignment to species overridden.",
     description=DESCRIPTION,
-    model=model_file,
+    model=AntimonyModel(ant_model),
     condition_dfs=[condition_df],
     observable_dfs=[observable_df],
     measurement_dfs=[measurement_df],

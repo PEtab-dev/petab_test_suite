@@ -1,14 +1,13 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
     analytical_a,
     analytical_b,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -42,8 +41,6 @@ model *petab_test_0032()
   k2 = 0;
 end
 """
-model_file = Path(__file__).parent / "_model.xml"
-model_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 
@@ -81,7 +78,7 @@ case = PetabV2TestCase.from_problem(
     brief="Simulation. A parameter to estimate both sets initial value and appears in observable \
         formulas",
     description=DESCRIPTION,
-    model=model_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

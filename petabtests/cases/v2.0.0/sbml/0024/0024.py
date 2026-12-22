@@ -1,12 +1,11 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import PriorDistribution, Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc(r"""
@@ -43,7 +42,6 @@ untested_distrs = [
 if untested_distrs:
     print("Untested prior distributions:", untested_distrs)
 
-sbml_file = Path(__file__).parent / "_model.xml"
 
 parameters = "\n".join(
     f"p_{prior_type.value.replace('-', '_')} = 5;" for prior_type, _ in priors
@@ -53,7 +51,6 @@ model petab_test_0024
     {parameters}
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 for prior_type, prior_pars in priors:
@@ -87,7 +84,7 @@ case = PetabV2TestCase.from_problem(
     id=24,
     brief="Truncated prior distributions.",
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

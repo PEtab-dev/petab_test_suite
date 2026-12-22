@@ -1,12 +1,11 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc(r"""
@@ -25,7 +24,6 @@ The event must not be executed again after pre-equilibration
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "_model.xml"
 
 ant_model = """
 model petab_test_0023
@@ -36,7 +34,6 @@ model petab_test_0023
     at p >= 500, t0=false, fromTrigger=false: p = p + 1000
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 problem.add_parameter("p0", estimate=True, lb=0, ub=10, nominal_value=10)
@@ -69,7 +66,7 @@ case = PetabV2TestCase.from_problem(
     id=23,
     brief="Events during steady-state simulations.",
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

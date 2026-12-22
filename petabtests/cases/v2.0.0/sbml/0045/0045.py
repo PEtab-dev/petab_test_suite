@@ -1,11 +1,10 @@
 from inspect import cleandoc
 from math import exp
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
-from petabtests._create import PetabV2TestCase, antimony_to_sbml_str
+from petabtests._create import AntimonyModel, PetabV2TestCase
 
 DESCRIPTION = cleandoc("""
 ## Objective
@@ -56,7 +55,6 @@ give `q = 10`.
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 k_model = 1
 k_preeq = 3
@@ -75,7 +73,6 @@ model petab_test_0045
     production_B: -> B; default_compartment * kB * (q - B)
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 
@@ -137,7 +134,7 @@ case = PetabV2TestCase.from_problem(
         "Condition changes replace initial assignments."
     ),
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

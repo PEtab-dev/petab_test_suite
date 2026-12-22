@@ -1,10 +1,9 @@
 from inspect import cleandoc
-from pathlib import Path
 
 import pandas as pd
 from petab.v1.C import *
 
-from petabtests._create import PetabV1TestCase, antimony_to_sbml_str
+from petabtests._create import AntimonyModel, PetabV1TestCase
 
 DESCRIPTION = cleandoc("""
 ## Objective
@@ -44,7 +43,6 @@ Ignoring the condition table for initial assignments would give `q = 2` and
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 k_model = 1
 k_preeq = 3
@@ -61,7 +59,6 @@ model petab_test_0023
     production_B: -> B; default_compartment * kB * (q - B)
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 condition_df = pd.DataFrame(
     data={
@@ -119,7 +116,7 @@ case = PetabV1TestCase(
         "condition."
     ),
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     condition_dfs=[condition_df],
     observable_dfs=[observable_df],
     measurement_dfs=[measurement_df],
