@@ -76,8 +76,7 @@ simulation_df[SIMULATION] = [
 
 case = PetabV2TestCase.from_problem(
     id=31,
-    brief="Simulation. Two PEtab conditions applied at the same "
-    "time point.",
+    brief="Simulation. Two PEtab conditions applied at the same time point.",
     description=DESCRIPTION,
     model=DEFAULT_SBML_FILE,
     problem=problem,
