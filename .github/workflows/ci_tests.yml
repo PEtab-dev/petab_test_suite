@@ -43,3 +43,25 @@ jobs:
       run: ruff check
     - name: Run tests
       run: pytest test
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v7
+    - name: Prepare python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.14"
+    - name: Build sdist and wheel
+      run: |
+        python -m pip install --upgrade pip build
+        python -m build
+    - name: Check that all test cases are packaged
+      run: python .github/scripts/check_dist.py dist
+    - name: Check the installed wheel without the create extra
+      run: |
+        python -m venv "$RUNNER_TEMP/venv"
+        "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+        cd "$RUNNER_TEMP"
+        venv/bin/python -m petabtests
