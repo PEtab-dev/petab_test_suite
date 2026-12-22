@@ -42,6 +42,7 @@ from ..file import (
     solution_yaml_name,
     test_id_str,
 )
+from .antimony import AntimonyModel
 
 logger = logging.getLogger("petab_test_suite")
 
@@ -53,7 +54,7 @@ class _PetabTestCase:
     id: int
     brief: str
     description: str
-    model: Path | str | list[Path | str]
+    model: Path | str | AntimonyModel | list[Path | str | AntimonyModel]
     condition_dfs: list[pd.DataFrame]
     observable_dfs: list[pd.DataFrame]
     measurement_dfs: list[pd.DataFrame]
@@ -144,22 +145,30 @@ class _PetabTestCase:
         return get_case_dir(id_=self.id, format_=format_, version=self.version)
 
     def _copy_models(self, dir_: Path, format_: str) -> list[str]:
-        """Copy the model files to ``_model[i].{xml,py}``.
+        """Copy or write the models to ``_model[i].{xml,py}``.
 
-        Returns the names of the copied model files.
+        Model files are copied, Antimony models are converted to SBML.
+        Returns the names of the written model files.
         """
         suffix = ".xml" if format_ == "sbml" else ".py"
-        model_files = (
-            [self.model] if isinstance(self.model, Path | str) else self.model
+        models = (
+            [self.model]
+            if isinstance(self.model, Path | str | AntimonyModel)
+            else self.model
         )
         copied_model_files = []
-        for i_model, model_file in enumerate(model_files):
-            if len(model_files) == 1:
+        for i_model, model in enumerate(models):
+            if len(models) == 1:
                 copied_model_file = f"_model{suffix}"
             else:
                 copied_model_file = f"_model{i_model}{suffix}"
-            with contextlib.suppress(SameFileError):
-                copyfile(dir_ / model_file, dir_ / copied_model_file)
+            if isinstance(model, AntimonyModel):
+                if format_ != "sbml":
+                    raise ValueError("Antimony models require format sbml.")
+                (dir_ / copied_model_file).write_text(model.to_sbml_str())
+            else:
+                with contextlib.suppress(SameFileError):
+                    copyfile(dir_ / model, dir_ / copied_model_file)
             copied_model_files.append(copied_model_file)
         return copied_model_files
 

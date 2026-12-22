@@ -1,14 +1,13 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
     analytical_a,
     analytical_b,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -35,7 +34,6 @@ parameter and a species.
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 ant_model = """
 model petab_test_0018
@@ -50,7 +48,6 @@ model petab_test_0018
     B' = - default_compartment * k2 * B + default_compartment * k1 * A
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 
@@ -96,7 +93,7 @@ case = PetabV2TestCase.from_problem(
         "InitialAssignment to species overridden."
     ),
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

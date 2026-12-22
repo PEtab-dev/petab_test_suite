@@ -1,13 +1,12 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
     analytical_a,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -42,8 +41,6 @@ model *petab_test_0013()
   k2 = 0;  # overridden by parameter table
 end
 """
-model_file = Path(__file__).parent / "_model.xml"
-model_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 
@@ -75,7 +72,7 @@ case = PetabV2TestCase.from_problem(
     brief="Simulation. Species with InitialAssignment overridden by "
     "parameter.",
     description=DESCRIPTION,
-    model=model_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

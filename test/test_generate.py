@@ -17,8 +17,6 @@ def test_check_cases_up_to_date():
             "git",
             "diff",
             "--exit-code",
-            # ignore changes in the libAntimony version comment
-            "-I^<!-- Created by libAntimony version .* -->$",
             CASES_DIR,
         ],
         capture_output=True,

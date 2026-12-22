@@ -7,7 +7,7 @@ here.
 
 from pathlib import Path
 
-from .antimony import antimony_to_sbml_str
+from .antimony import AntimonyModel, antimony_to_sbml_str
 from .case import PetabV1TestCase, PetabV2TestCase
 from .generate import clear, create_all, create_case
 from .model import analytical_a, analytical_b
@@ -15,6 +15,7 @@ from .model import analytical_a, analytical_b
 __all__ = [
     "DEFAULT_PYSB_FILE",
     "DEFAULT_SBML_FILE",
+    "AntimonyModel",
     "PetabV1TestCase",
     "PetabV2TestCase",
     "analytical_a",

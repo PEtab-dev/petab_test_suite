@@ -1,14 +1,13 @@
 from inspect import cleandoc
-from pathlib import Path
 
 import pandas as pd
 from petab.v1.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV1TestCase,
     analytical_a,
     analytical_b,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -42,7 +41,6 @@ mass action kinetics, with initial concentrations `a0` and `b0`.
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 ant_model = """
 model petab_test_0022
@@ -58,7 +56,6 @@ model petab_test_0022
     rev: B => A; default_compartment * k2 * B
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 condition_df = pd.DataFrame(
     data={
@@ -134,7 +131,7 @@ case = PetabV1TestCase(
     brief="Simulation. Parameter table entries replace InitialAssignments "
     "to parameters.",
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     condition_dfs=[condition_df],
     observable_dfs=[observable_df],
     measurement_dfs=[measurement_df],

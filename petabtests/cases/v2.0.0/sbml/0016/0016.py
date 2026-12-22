@@ -1,12 +1,11 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -27,7 +26,6 @@ after the condition table is applied.
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 vol0 = 4
 conc0 = 2
@@ -47,7 +45,6 @@ model petab_test_0016
     at S >= 14, fromTrigger=false: C = C * 2 # this is triggered by the PEtab condition
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 problem.add_observable("obs_C", "C", noise_formula="1")
@@ -112,7 +109,7 @@ case = PetabV2TestCase.from_problem(
     id=16,
     brief="Simultaneous state-dependent re-initialization of compartment size and contained species followed by event.",
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

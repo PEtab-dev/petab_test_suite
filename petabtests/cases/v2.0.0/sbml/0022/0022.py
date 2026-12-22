@@ -1,14 +1,13 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
     analytical_a,
     analytical_b,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -44,7 +43,6 @@ This leads to the following model state at time 10:
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 # kinetic parameters
 k1 = 2
@@ -84,7 +82,6 @@ model petab_test_0022
     b' = - k2 * b + k1 * a
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 
 problem = Problem()
@@ -152,7 +149,7 @@ case = PetabV2TestCase.from_problem(
     id=22,
     brief="Simultaneous re-initialization of compartment size and contained species.",
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )

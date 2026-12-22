@@ -1,14 +1,13 @@
 from inspect import cleandoc
-from pathlib import Path
 
 from petab.v2 import Problem
 from petab.v2.C import *
 
 from petabtests._create import (
+    AntimonyModel,
     PetabV2TestCase,
     analytical_a,
     analytical_b,
-    antimony_to_sbml_str,
 )
 
 DESCRIPTION = cleandoc("""
@@ -39,7 +38,6 @@ mass action kinetics, with initial concentrations `a0` and `b0`.
 
 # problem --------------------------------------------------------------------
 
-sbml_file = Path(__file__).parent / "model.xml"
 
 ant_model = """
 model petab_test_0044
@@ -55,7 +53,6 @@ model petab_test_0044
     rev: B => A; default_compartment * k2 * B
 end
 """
-sbml_file.write_text(antimony_to_sbml_str(ant_model))
 
 problem = Problem()
 problem.add_condition("c0", s="k2")
@@ -117,7 +114,7 @@ case = PetabV2TestCase.from_problem(
     brief="Simulation. Parameter table entries replace InitialAssignments "
     "to parameters.",
     description=DESCRIPTION,
-    model=sbml_file,
+    model=AntimonyModel(ant_model),
     problem=problem,
     simulation_df=simulation_df,
 )
