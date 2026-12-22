@@ -4,7 +4,6 @@ exclude: |
     (?x)^(
         petabtests/cases/.*\.(md|tsv)|
         petabtests/cases/.*/_model\.py|
-        petabtests/cases/.*/conversion_modified_pysb\.py|
         cases/.*
     )$
 repos:
