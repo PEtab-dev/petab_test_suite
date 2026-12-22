@@ -28,12 +28,17 @@ classifiers = [
 ]
 keywords = ["PEtab", "testsuite"]
 dependencies = [
-    "antimony>=2.14.0",
     "numpy>=1.22",
     "pandas>=2.0",
     "petab>=0.11.0",
-    "pysb>=1.16.0",
     "pyyaml>=5.1",
+]
+
+[project.optional-dependencies]
+# For (re)generating the test cases.
+create = [
+    "antimony>=2.14.0",
+    "pysb>=1.16.0",
 ]
 
 [project.urls]
@@ -68,6 +73,7 @@ override-dependencies = ["sympy>=1.12.1"]
 # (e.g., an editable libpetab).
 dev = [
     "petab @ git+https://github.com/PEtab-dev/libpetab-python@main",
+    "petabtests[create]",
     "pytest",
 ]
 

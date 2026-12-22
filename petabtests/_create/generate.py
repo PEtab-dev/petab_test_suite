@@ -1,5 +1,6 @@
 """Generation of the test case files."""
 
+import importlib.util
 import itertools
 import logging
 import os
@@ -19,6 +20,7 @@ assert tuple(_CASE_CLASSES) == test_versions
 
 def create_all():
     """Create all test files."""
+    _check_dependencies()
     for version, format_ in itertools.product(test_versions, test_formats):
         case_list = get_cases(format_=format_, version=version)
         if not case_list:
@@ -57,6 +59,19 @@ def _load_case(
         raise NotImplementedError(f"Unknown PEtab version {version}") from None
     case_dir = get_case_dir(format_=format_, version=version, id_=id_)
     return case_class.load(case_dir, id_)
+
+
+def _check_dependencies() -> None:
+    """Check that the dependencies for creating test cases are installed."""
+    if missing := [
+        module
+        for module in ("antimony", "pysb")
+        if importlib.util.find_spec(module) is None
+    ]:
+        raise ModuleNotFoundError(
+            f"Creating test cases requires {', '.join(missing)}. "
+            "Install `petabtests[create]`."
+        )
 
 
 def _write_case(

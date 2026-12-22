@@ -110,3 +110,18 @@ def test_load_checks(tmp_path):
         PetabV2TestCase.load(case_dir, "0007")
     assert str(case_dir) not in sys.path
     assert "0007" not in sys.modules
+
+
+def test_create_requires_extra(monkeypatch):
+    import importlib.util
+
+    from petabtests._create.generate import create_all
+
+    find_spec = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *args: None if name == "pysb" else find_spec(name, *args),
+    )
+    with pytest.raises(ModuleNotFoundError, match=r"petabtests\[create\]"):
+        create_all()
