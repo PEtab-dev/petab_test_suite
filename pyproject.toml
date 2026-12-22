@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -15,10 +15,11 @@ maintainers = [
     { name = "Daniel Weindl", email = "sci@danielweindl.de" },
 ]
 requires-python = ">=3.12"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -29,8 +30,9 @@ dependencies = [
     "antimony>=2.14.0",
     "numpy>=1.22",
     "pandas>=2.0",
-    "petab>=0.4.0",
+    "petab>=0.11.0",
     "pysb>=1.16.0",
+    "pyyaml>=5.1",
 ]
 
 [project.urls]
@@ -39,6 +41,15 @@ homepage = "https://github.com/PEtab-dev/petab_test_suite"
 [project.scripts]
 petabtests_create = "petabtests.core:_cli_create"
 petabtests_clear = "petabtests.core:clear"
+
+[tool.setuptools.dynamic]
+version = { attr = "petabtests.version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["petabtests*"]
+
+[tool.setuptools.package-data]
+petabtests = ["conversion.xml", "cases/**/*"]
 
 [tool.uv]
 # pysb<1.17 fails to build: its legacy `ez_setup.py` bootstrap downloads
@@ -51,7 +62,10 @@ override-dependencies = ["sympy>=1.12.1"]
 # Not `[tool.uv.sources]`, which uv also applies when `petabtests` is
 # installed from git or a path, conflicting with other `petab` sources
 # (e.g., an editable libpetab).
-dev = ["petab @ git+https://github.com/PEtab-dev/libpetab-python@main"]
+dev = [
+    "petab @ git+https://github.com/PEtab-dev/libpetab-python@main",
+    "pytest",
+]
 
 
 [tool.ruff]
