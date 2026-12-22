@@ -60,14 +60,22 @@ def absolute_simulations_distance_for_tables(
     if isinstance(gt_simulation_dfs, pd.DataFrame):
         gt_simulation_dfs = [gt_simulation_dfs]
 
-    distances = []
-    for simulation_df, gt_simulation_df in zip(
-        simulation_dfs, gt_simulation_dfs
-    ):
-        distance = absolute_simulations_distance_for_table(
+    if len(simulation_dfs) != len(gt_simulation_dfs):
+        raise AssertionError(
+            f"Number of simulation tables ({len(simulation_dfs)}) does not "
+            f"match the expected number ({len(gt_simulation_dfs)})."
+        )
+    if not gt_simulation_dfs:
+        raise ValueError("No simulation tables provided.")
+
+    distances = [
+        absolute_simulations_distance_for_table(
             simulation_df, gt_simulation_df
         )
-        distances.append(distance)
+        for simulation_df, gt_simulation_df in zip(
+            simulation_dfs, gt_simulation_dfs, strict=True
+        )
+    ]
 
     distance = sum(distances) / len(distances)
     return distance
@@ -106,34 +114,54 @@ def absolute_simulations_distance_for_table(
     else:
         raise AssertionError("Unable to determine PEtab version.")
 
-    relevant_cols = grouping_cols.copy()
-    # append simulation column last for correct sorting
-    relevant_cols.append(SIMULATION)
-
-    # restrict tables, fillna to simplify comparisons (nan!=nan)
-    simulations = simulations[relevant_cols].fillna("")
-    gt_simulations = gt_simulations[relevant_cols].fillna("")
-
-    # sort both in the same way to enable direct comparison
-    # and to get the smallest distance
-    simulations = simulations.sort_values(by=relevant_cols)
-    gt_simulations = gt_simulations.sort_values(by=relevant_cols)
+    simulations = _normalize_simulation_table(simulations, grouping_cols)
+    gt_simulations = _normalize_simulation_table(gt_simulations, grouping_cols)
 
     # check if equal grouping is applied
+    if len(simulations) != len(gt_simulations):
+        raise AssertionError(
+            f"Number of simulations ({len(simulations)}) does not match the "
+            f"expected number ({len(gt_simulations)})."
+        )
     for col in grouping_cols:
-        vals, gt_vals = simulations[col], gt_simulations[col]
+        vals, gt_vals = (
+            simulations[col].to_numpy(),
+            gt_simulations[col].to_numpy(),
+        )
         if col == TIME:
-            vals, gt_vals = vals.astype(float), gt_vals.astype(float)
             matches = np.isclose(vals, gt_vals).all()
         else:
-            vals, gt_vals = vals.astype(str), gt_vals.astype(str)
             matches = (vals == gt_vals).all()
         if not matches:
             raise AssertionError("Simulation dataframes do not match.")
 
     # compute distance
     return absolute_simulations_distance_for_array(
-        np.array(simulations[SIMULATION]), np.array(gt_simulations[SIMULATION])
+        simulations[SIMULATION].to_numpy(dtype=float),
+        gt_simulations[SIMULATION].to_numpy(dtype=float),
+    )
+
+
+def _normalize_simulation_table(
+    df: pd.DataFrame, grouping_cols: list[str]
+) -> pd.DataFrame:
+    """Restrict a simulation table to the relevant columns and sort it.
+
+    IDs are converted to strings, with missing values as empty strings
+    (nan != nan), and time to float. Rows are sorted by the grouping columns
+    and then by simulation, so that both tables are matched in the same way.
+    """
+    from petab.v1.C import SIMULATION, TIME
+
+    df = df[[*grouping_cols, SIMULATION]].copy()
+    for col in grouping_cols:
+        if col == TIME:
+            df[col] = df[col].astype(float)
+        else:
+            df[col] = df[col].map(lambda x: "" if pd.isna(x) else str(x))
+    df[SIMULATION] = df[SIMULATION].astype(float)
+    return df.sort_values(by=[*grouping_cols, SIMULATION]).reset_index(
+        drop=True
     )
 
 
