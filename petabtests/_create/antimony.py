@@ -4,8 +4,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import antimony as ant
-
 __all__ = ["AntimonyModel", "antimony_to_sbml_str"]
 
 
@@ -19,6 +17,7 @@ def antimony_to_sbml_str(ant_model: str | Path) -> str:
     Returns:
         SBML model as string.
     """
+    import antimony as ant
 
     # Unload everything / free memory
     ant.clearPreviousLoads()

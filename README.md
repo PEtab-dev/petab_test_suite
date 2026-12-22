@@ -27,6 +27,9 @@ or, from a local clone, via
 
     pip install petab_test_suite/
 
+Regenerating the test cases (`petabtests_create`) additionally requires the
+`create` extra, e.g., `pip install petab_test_suite/[create]`.
+
 For working on the test suite itself, see [Development setup](#development-setup).
 
 ## Using the test suite
