@@ -40,13 +40,30 @@ def test_id_str(_id: int | str) -> str:
     return f"{_id:0>4}"
 
 
-def load_solution(test_id: int | str, format: str, version: str):
+def load_solution(test_id: int | str, format: str, version: str) -> dict:
+    """Load the expected results of a test case.
+
+    Parameters
+    ----------
+    test_id: Test case ID, e.g., ``1`` or ``"0001"``.
+    format: Model format, ``"sbml"`` or ``"pysb"``.
+    version: PEtab version, e.g., ``"v2.0.0"``.
+
+    Returns
+    -------
+    The solution, keyed by the constants in :mod:`petabtests.C`:
+    expected chi2 (``CHI2``), log-likelihood (``LLH``), simulation tables
+    (``SIMULATION_DFS``), and their tolerances (``TOL_*``).
+    For PEtab v2 problems with priors, also the log-prior of each parameter
+    (``LOG_PRIOR``) and the unnormalized log-posterior
+    (``UNNORM_LOG_POSTERIOR``).
+    """
     dir_ = get_case_dir(test_id, format, version=version)
 
     # load yaml
     yaml_file = solution_yaml_name(test_id)
     with open(os.path.join(dir_, yaml_file)) as f:
-        config = yaml.full_load(f)
+        config = yaml.safe_load(f)
 
     # load data
     simulation_dfs = [
