@@ -5,7 +5,7 @@ from numpy import inf
 from petab.v2 import PriorDistribution, Problem
 from petab.v2.C import *
 
-from petabtests import (
+from petabtests._create import (
     PetabV2TestCase,
     antimony_to_sbml_str,
 )

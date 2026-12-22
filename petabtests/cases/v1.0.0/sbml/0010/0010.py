@@ -3,7 +3,7 @@ from inspect import cleandoc
 import pandas as pd
 from petab.v1.C import *
 
-from petabtests import DEFAULT_SBML_FILE, PetabV1TestCase, analytical_a
+from petabtests._create import DEFAULT_SBML_FILE, PetabV1TestCase, analytical_a
 
 DESCRIPTION = cleandoc("""
 ## Objective
